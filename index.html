@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>灵感白板</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="board" aria-label="白板画布"></canvas>
+    <header class="panel" id="filebar">
+      <button id="files" aria-label="白板菜单">
+        <canvas id="mark" width="108" height="108"></canvas>
+        <span id="name"></span><i data-lucide="chevron-down"></i>
+      </button>
+      <hr />
+      <button id="save" aria-label="已保存到本机"></button>
+    </header>
+    <div id="actions">
+      <div class="panel" id="history"></div>
+      <button id="export"><i data-lucide="download"></i><span>导出</span></button>
+    </div>
+    <nav class="panel" id="tools" aria-label="白板工具"></nav>
+    <div class="panel" id="pages">
+      <button id="pageList"><i data-lucide="layers"></i><span></span><i data-lucide="chevron-up"></i></button>
+      <hr />
+      <button id="addPage" aria-label="新建空白页"><i data-lucide="plus"></i></button>
+    </div>
+    <div class="panel" id="options"></div>
+    <div id="view">
+      <div class="panel" id="zoom"></div>
+      <button class="panel" id="help" aria-label="快捷键与帮助"><i data-lucide="circle-help"></i></button>
+    </div>
+    <div class="panel" id="popup" hidden></div>
+    <div id="tooltip" hidden></div>
+    <div role="status" id="toast" hidden></div>
+    <textarea id="editor" spellcheck="false" aria-label="编辑文字" hidden></textarea>
+    <input type="color" id="picker" hidden />
+    <input type="file" id="imageFile" accept="image/*" hidden />
+    <input type="file" id="boardFile" accept="application/json,.json" hidden />
+    <dialog>
+      <form method="dialog">
+        <h2></h2>
+        <div id="message"></div>
+        <input id="rename" maxlength="36" autocomplete="off" />
+        <footer>
+          <button value="cancel" type="button">取消</button><button value="ok" class="primary">确定</button>
+        </footer>
+      </form>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,640 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    14px/1.4 Inter,
+    'Microsoft YaHei',
+    'PingFang SC',
+    Arial,
+    sans-serif;
+  color: #242932;
+  --blue: #3867f6;
+  --edge: 22px;
+  --shadow: 0 3px 12px #2332510a, 0 1px 3px #23325109;
+  --border: 1px solid #e5e7ed;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #fcfcfd;
+  user-select: none;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+[hidden],
+#options:empty {
+  display: none !important;
+}
+#board {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 500;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background 0.14s,
+    color 0.14s;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #6990ff;
+}
+button:disabled {
+  color: #adb4bf;
+  cursor: default;
+}
+button:hover:enabled {
+  background: #f0f3fa;
+}
+button:active:enabled {
+  background: #e4ebfa;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.85;
+  flex-shrink: 0;
+}
+.panel {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  gap: 3px;
+  border-radius: 15px;
+  background: white;
+  border: var(--border);
+  box-shadow: var(--shadow);
+}
+hr {
+  width: 1px;
+  height: 21px;
+  border: 0;
+  background: #e6e8ef;
+  margin: 0 5px;
+  flex-shrink: 0;
+}
+#filebar,
+#actions,
+#tools,
+#pages,
+#view,
+#options,
+#popup,
+#toast,
+#tooltip,
+#editor {
+  position: fixed;
+}
+#filebar,
+#actions {
+  top: var(--edge);
+}
+#filebar,
+#pages,
+#tools {
+  left: var(--edge);
+}
+#actions,
+#view {
+  right: var(--edge);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#filebar {
+  padding: 6px 9px;
+  height: 52px;
+}
+#files {
+  padding: 0 5px 0 1px;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#name {
+  max-width: min(30vw, 260px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#files svg,
+#pageList svg:last-child {
+  width: 15px;
+  stroke-width: 2.2;
+}
+#mark {
+  width: 34px;
+  height: 34px;
+  margin: 0 2px;
+}
+#save {
+  color: #798391;
+  min-width: 30px;
+}
+#save.error,
+.danger {
+  color: #df4848;
+}
+#history {
+  padding: 7px;
+  gap: 5px;
+}
+#history button {
+  width: 37px;
+}
+#export,
+.primary,
+#tools .active {
+  color: white;
+  background: var(--blue);
+}
+#export {
+  height: 48px;
+  border-radius: 14px;
+  padding: 0 21px;
+  font-size: 15px;
+  box-shadow: 0 2px 5px #2f55db24;
+}
+#export:hover,
+.primary:hover:enabled,
+#tools .active:hover {
+  background: #2756e7;
+}
+#export svg {
+  stroke-width: 2;
+  width: 18px;
+}
+#tools {
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 17px;
+}
+#tools button {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+}
+#tools svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.9;
+}
+#tools hr,
+#popup hr {
+  height: 1px;
+  width: 30px;
+  margin: 3px auto;
+}
+#tools .more:after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  opacity: 0.7;
+}
+#pages,
+#view,
+#options {
+  bottom: var(--edge);
+}
+#pageList {
+  padding: 0 7px;
+  gap: 10px;
+}
+#pages svg,
+#zoom svg {
+  width: 19px;
+}
+#zoomLevel {
+  min-width: 54px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#help {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  justify-content: center;
+}
+#help svg {
+  width: 22px;
+  height: 22px;
+}
+#options {
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  padding: 9px 12px;
+  gap: 3px;
+  box-shadow:
+    0 5px 20px #2434540e,
+    0 1px 4px #24345409;
+}
+#options hr {
+  height: 25px;
+  margin: 0 9px;
+}
+#options button {
+  min-width: 34px;
+  height: 36px;
+}
+#options .swatch:hover {
+  background: none;
+}
+.swatch i {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.swatch:hover i {
+  transform: scale(1.1);
+}
+.swatch.active i {
+  outline: 2px solid var(--color);
+  outline-offset: 3px;
+}
+.rainbow {
+  background: conic-gradient(#f55, #ffe048, #37dc8d, #29bafa, #765aff, #f96bcc, #f55);
+  display: grid;
+  place-items: center;
+}
+.rainbow:before {
+  content: '';
+  display: block;
+  width: 15px;
+  height: 15px;
+  background: #fff;
+  border-radius: 50%;
+}
+.weight i {
+  border-radius: 50%;
+  background: currentColor;
+}
+.weight.active,
+#popup .active {
+  color: var(--blue);
+  background: #edf2ff;
+}
+#popup {
+  z-index: 4;
+  align-items: stretch;
+  flex-direction: column;
+  padding: 7px;
+  min-width: 174px;
+  max-height: min(420px, 75dvh);
+  overflow: auto;
+  touch-action: pan-y;
+  box-shadow:
+    0 8px 30px #20274119,
+    0 1px 4px #20274109;
+}
+#popup hr {
+  width: 95%;
+}
+#popup button {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 12px;
+  min-height: 37px;
+}
+#popup svg {
+  width: 18px;
+}
+#popup .stamps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+#popup .stamps button {
+  padding: 5px;
+  width: 68px;
+  height: 68px;
+  justify-content: center;
+}
+#popup canvas {
+  width: 54px;
+  height: 54px;
+}
+#popup .row {
+  display: flex;
+}
+#popup .row button:first-child {
+  flex: 1;
+}
+#tooltip,
+#toast {
+  z-index: 6;
+  background: #242833;
+  color: white;
+  border-radius: 8px;
+  padding: 7px 11px;
+  pointer-events: none;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#toast {
+  left: 50%;
+  top: 90px;
+  transform: translateX(-50%);
+  font-size: 14px;
+  padding: 10px 16px;
+  white-space: normal;
+  max-width: 90vw;
+}
+#editor {
+  z-index: 3;
+  border: 1.5px solid var(--blue);
+  outline: 0;
+  border-radius: 6px;
+  resize: none;
+  overflow: auto;
+  padding: 8px 10px;
+  user-select: text;
+  background: #fffffff7;
+  touch-action: auto;
+  box-shadow: var(--shadow);
+}
+dialog {
+  border: 0;
+  border-radius: 18px;
+  width: min(380px, 92vw);
+  padding: 24px;
+  box-shadow: 0 10px 60px #24345426;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #14224735;
+}
+h2 {
+  margin: 0 0 17px;
+  font-size: 18px;
+}
+#message {
+  line-height: 1.9;
+  color: #505967;
+  white-space: pre-wrap;
+}
+#rename {
+  width: 100%;
+  border: var(--border);
+  padding: 9px;
+  border-radius: 7px;
+  user-select: text;
+}
+footer {
+  margin-top: 24px;
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+}
+footer button {
+  padding: 0 18px;
+}
+@media (max-height: 740px) and (min-width: 801px) {
+  #tools {
+    gap: 2px;
+  }
+  #tools button {
+    width: 38px;
+    height: clamp(29px, 5.6vh, 39px);
+  }
+}
+@media (max-width: 1240px) and (min-width: 851px) {
+  #options:has(.danger) {
+    gap: 0;
+    padding: 7px 8px;
+  }
+  #options:has(.danger) button {
+    min-width: 30px;
+  }
+  #options:has(.danger) hr {
+    margin: 0 4px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1000px) and (min-height: 581px) {
+  #options:has(.danger) {
+    bottom: 74px;
+  }
+}
+@media (max-width: 1120px) {
+  :root {
+    --edge: 14px;
+  }
+  #options {
+    gap: 0;
+    padding: 8px;
+  }
+  #options button {
+    min-width: 30px;
+  }
+  #options hr {
+    margin: 0 5px;
+  }
+  #view {
+    gap: 6px;
+  }
+  #help {
+    display: none;
+  }
+}
+@media (max-width: 850px), (max-height: 580px) {
+  :root {
+    --edge: 10px;
+  }
+  #filebar,
+  #history,
+  #export,
+  #pages,
+  #zoom {
+    padding: 4px;
+    height: 44px;
+    border-radius: 13px;
+  }
+  #name {
+    font-size: 14px;
+    max-width: 26vw;
+  }
+  #mark {
+    width: 28px;
+    height: 28px;
+  }
+  #files,
+  #pageList {
+    gap: 5px;
+  }
+  #actions,
+  #history,
+  #pages,
+  #zoom {
+    gap: 1px;
+  }
+  #actions {
+    gap: 7px;
+  }
+  #tools {
+    top: auto;
+    bottom: max(9px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+    gap: 0;
+    max-width: calc(100vw - 12px);
+    padding: 5px;
+  }
+  #tools button {
+    min-width: 0;
+    width: min(9.2vw, 44px);
+    height: 40px;
+  }
+  #tools svg {
+    width: 20px;
+  }
+  #tools hr,
+  #help,
+  #save,
+  #filebar hr,
+  #fullscreen,
+  #history hr {
+    display: none;
+  }
+  #options {
+    bottom: calc(max(9px, env(safe-area-inset-bottom)) + 60px);
+    gap: 0;
+    padding: 5px 6px;
+    max-width: 98vw;
+    border-radius: 14px;
+  }
+  #options button {
+    min-width: 0;
+    width: min(7.45vw, 36px);
+    height: 32px;
+  }
+  #options hr {
+    margin: 0 4px;
+  }
+  .swatch i {
+    width: min(4.8vw, 22px);
+    height: min(4.8vw, 22px);
+  }
+  .rainbow:before {
+    width: 62%;
+    height: 62%;
+  }
+  #pages,
+  #view {
+    bottom: auto;
+    top: 62px;
+  }
+  #export {
+    min-width: 44px;
+  }
+  #export span {
+    display: none;
+  }
+  #history button,
+  #zoom button,
+  #pages button {
+    min-width: 31px;
+    width: auto;
+  }
+  #zoomLevel {
+    padding: 0 5px;
+  }
+  hr {
+    margin: 0 2px;
+  }
+  #pageList svg:first-child {
+    display: none;
+  }
+}
+@media (max-height: 580px) {
+  #options:has(.danger) button {
+    min-width: 0;
+    width: min(2.5vw, 32px);
+  }
+  #options:has(.danger) .swatch i {
+    width: 1.7vw;
+    height: 1.7vw;
+  }
+  #pages,
+  #view {
+    top: auto;
+    bottom: 10px;
+  }
+  #tools {
+    width: min(47vw, 440px);
+  }
+  #tools button {
+    width: 10%;
+  }
+  #options {
+    bottom: auto;
+    top: 10px;
+  }
+  #options button {
+    width: min(3.5vw, 34px);
+  }
+  .swatch i {
+    width: min(2.2vw, 20px);
+    height: min(2.2vw, 20px);
+  }
+  #name {
+    max-width: 12vw;
+  }
+}
+@media (max-width: 690px) and (max-height: 580px) {
+  #pages,
+  #view {
+    bottom: 70px;
+  }
+  #tools {
+    width: 96vw;
+  }
+  #options {
+    top: auto;
+    bottom: 119px;
+  }
+  #options button,
+  #options:has(.danger) button {
+    width: 7vw;
+  }
+  #options:has(.danger) .swatch i {
+    width: 4vw;
+    height: 4vw;
+  }
+  .swatch i {
+    width: 4vw;
+    height: 4vw;
+  }
+}
