@@ -31,11 +31,20 @@ function textLines(c: Pen, n: Item) {
 export function font(n: Item) {
   return '500 ' + n.size + 'px "Microsoft YaHei", "PingFang SC", sans-serif'
 }
+// Keep emoji sequences and combining marks together in upright columns.
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh') : null
+function glyphs(line: string) {
+  return segmenter ? Array.from(segmenter.segment(line), (part) => part.segment) : Array.from(line)
+}
 export function measure(c: Pen, n: Item) {
   c.font = font(n)
   if (n.kind === 'note') {
     const rows = textLines(c, n).length
     n.h = Math.max(n.art ? 184 : 180, rows * n.size * 1.4 + (n.art ? 140 : 36))
+  } else if (n.vertical) {
+    const columns = n.text!.split('\n')
+    n.w = columns.length * n.size * 1.4
+    n.h = columns.reduce((count, column) => Math.max(count, glyphs(column).length), 1) * n.size * 1.1
   } else {
     const lines = n.text!.split('\n')
     n.w = lines.reduce((w, line) => Math.max(w, c.measureText(line).width), 1)
@@ -175,7 +184,15 @@ export function paint(c: Pen, n: Item, refresh: () => void) {
     case 'text':
       c.font = font(n)
       c.textBaseline = 'middle'
-      n.text!.split('\n').forEach((s, i) => c.fillText(s, x, y + (i + 0.5) * 1.4 * n.size))
+      if (n.vertical) {
+        c.textAlign = 'center'
+        n.text!.split('\n').forEach((column, i) => {
+          const center = n.w / 2 - (i + 0.5) * 1.4 * n.size
+          glyphs(column).forEach((char, j) => c.fillText(char, center, y + (j + 0.5) * 1.1 * n.size))
+        })
+      } else {
+        n.text!.split('\n').forEach((s, i) => c.fillText(s, x, y + (i + 0.5) * 1.4 * n.size))
+      }
       break
     case 'sticker':
       drawSticker(c, n.art!, x, y, n.w, n.h)

@@ -13,6 +13,7 @@ export type Item = Point & {
   size: number
   points?: Point[]
   text?: string
+  vertical?: boolean
   src?: string
   art?: Sticker
 }
@@ -96,6 +97,7 @@ function validItem(n: Item) {
     case 'sticker':
       return !!n.art
     case 'text':
+      return typeof n.text === 'string' && (n.vertical === undefined || typeof n.vertical === 'boolean')
     case 'note':
       return typeof n.text === 'string'
     case 'pen':

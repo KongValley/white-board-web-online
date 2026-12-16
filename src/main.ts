@@ -17,6 +17,10 @@ import {
   Minimize,
   Pencil,
   ArrowUpRight,
+  ArrowUp,
+  ArrowDown,
+  ArrowRight,
+  Columns2,
   Square,
   Shapes,
   Diamond,
@@ -259,6 +263,40 @@ function use(tool: Mode) {
   closeMenu()
   update()
 }
+const directions = [
+  { label: '横排', short: '横排', icon: ArrowRight, angle: 0, vertical: false },
+  { label: '竖排 · 文字直立', short: '竖排', icon: Columns2, angle: 0, vertical: true },
+  { label: '从下往上', short: '向上', icon: ArrowUp, angle: -Math.PI / 2, vertical: false },
+  { label: '从上往下', short: '向下', icon: ArrowDown, angle: Math.PI / 2, vertical: false },
+]
+let textDirection = directions[0]
+function directionControl() {
+  const current = selected
+    ? directions.find(
+        (d) => d.vertical === !!selected!.vertical && Math.cos(selected!.angle - d.angle) > 0.99999,
+      )
+    : textDirection
+  const control = button(options, '文字方向', null, () =>
+    menu(control, () => {
+      for (const direction of directions) {
+        entry(
+          direction.label,
+          direction.icon,
+          () => {
+            if (selected) alter({ angle: direction.angle, vertical: direction.vertical })
+            else {
+              textDirection = direction
+              properties()
+            }
+          },
+          current === direction,
+        )
+      }
+    }),
+  )
+  control.id = 'direction'
+  control.append(current?.short ?? '方向', icon(ChevronDown))
+}
 function properties() {
   options.replaceChildren()
   const kind = selected?.kind ?? mode
@@ -311,8 +349,9 @@ function properties() {
       }
     }
   }
+  if ((selected && editable) || kind === 'text') divider(options)
+  if (kind === 'text') directionControl()
   if (selected) {
-    if (editable) divider(options)
     if (note || kind === 'text') button(options, '编辑文字', PenLine, () => edit(selected!))
     if (innerWidth > 850 || !editable) {
       button(options, '旋转', RotateCw, () => alter({ angle: selected!.angle + Math.PI / 12 }))
@@ -663,6 +702,10 @@ document.addEventListener(
 function edit(n: Item, fresh = false) {
   const p = page(),
     note = n.kind === 'note'
+  if (fresh && !note) {
+    n.angle = textDirection.angle
+    n.vertical = textDirection.vertical
+  }
   editor.value = n.text ?? ''
   editor.placeholder = note ? '写下你的想法' : '输入文字'
   editor.hidden = false
@@ -670,13 +713,22 @@ function edit(n: Item, fresh = false) {
   editor.style.fontSize = fontSize + 'px'
   editor.style.background = note ? n.color : '#ffffff'
   editor.style.color = note ? '#20232b' : n.color
-  const width = Math.min(innerWidth - 24, Math.max(210, n.w * p.zoom * n.scale + 36))
+  const sideways = !note && Math.abs(Math.cos(n.angle)) < 0.001
+  const upright = !!n.vertical
+  const length = Math.max(220, (upright ? n.h : n.w) * p.zoom * n.scale + 36)
+  const thickness = Math.min(200, Math.max(96, fontSize * 3))
+  const width = Math.min(innerWidth - 24, upright || sideways ? thickness : length)
+  const height = Math.min(innerHeight - 24, upright || sideways ? length : thickness)
   const x = innerWidth / 2 + (n.x - p.center.x) * p.zoom
   const y = innerHeight / 2 + (n.y - p.center.y) * p.zoom
-  editor.style.width = width + 'px'
-  editor.style.height = Math.min(200, Math.max(96, fontSize * 3)) + 'px'
-  editor.style.left = clamp(fresh && !note ? x - 10 : x - width / 2, 12, innerWidth - width - 12) + 'px'
-  editor.style.top = clamp(y - 24, 12, innerHeight - editor.offsetHeight - 12) + 'px'
+  editor.style.writingMode = upright ? 'vertical-rl' : 'horizontal-tb'
+  editor.style.transform = sideways ? 'rotate(' + n.angle + 'rad)' : ''
+  editor.style.width = (sideways ? height : width) + 'px'
+  editor.style.height = (sideways ? width : height) + 'px'
+  const left = clamp(fresh && !note ? x - 10 : x - width / 2, 12, innerWidth - width - 12)
+  const top = clamp(fresh ? y - 10 : y - height / 2, 12, innerHeight - height - 12)
+  editor.style.left = left + (width - editor.offsetWidth) / 2 + 'px'
+  editor.style.top = top + (height - editor.offsetHeight) / 2 + 'px'
   let cancel = false
   editor.onkeydown = (e) => {
     if (e.isComposing) return
@@ -699,8 +751,8 @@ function edit(n: Item, fresh = false) {
       n.text = text
       measure(ctx, n)
       if (!note) {
-        n.x += n.w / 2
-        n.y += n.h / 2
+        n.x += (sideways ? n.h : n.w) / 2
+        n.y += (sideways ? n.w : n.h) / 2
       }
       add(n)
     } else alter({ text })

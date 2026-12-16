@@ -268,6 +268,16 @@ hr {
   min-width: 34px;
   height: 36px;
 }
+#options #direction {
+  flex: none;
+  width: 60px;
+  gap: 3px;
+  background: #edf2ff;
+  color: #2756df;
+}
+#direction svg {
+  width: 14px;
+}
 #options .swatch:hover {
   background: none;
 }
@@ -373,6 +383,7 @@ hr {
   max-width: 90vw;
 }
 #editor {
+  text-orientation: upright;
   z-index: 3;
   border: 1.5px solid var(--blue);
   outline: 0;
@@ -445,6 +456,11 @@ footer button {
 @media (min-width: 851px) and (max-width: 1000px) and (min-height: 581px) {
   #options:has(.danger) {
     bottom: 74px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1340px) and (min-height: 581px) {
+  #options:has(#direction) {
+    bottom: 82px;
   }
 }
 @media (max-width: 1120px) {
@@ -542,6 +558,15 @@ footer button {
   }
   #options hr {
     margin: 0 4px;
+  }
+  #options #direction {
+    width: 48px;
+    font-size: 12px;
+    gap: 1px;
+  }
+  #options:has(#direction) .swatch i {
+    width: min(4vw, 20px);
+    height: min(4vw, 20px);
   }
   .swatch i {
     width: min(4.8vw, 22px);
