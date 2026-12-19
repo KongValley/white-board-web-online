@@ -1,7 +1,7 @@
 import { dimensions, labels, type Sticker } from './art'
 
 export type Point = { x: number; y: number }
-export type Shape = 'rect' | 'ellipse' | 'diamond' | 'triangle' | 'line' | 'arrow'
+export type Shape = 'rect' | 'ellipse' | 'diamond' | 'triangle' | 'line' | 'arc' | 'arrow'
 export type Mode = Shape | 'pen' | 'eraser' | 'select' | 'hand' | 'note' | 'text'
 export type Item = Point & {
   kind: Shape | 'pen' | 'note' | 'text' | 'image' | 'sticker'
@@ -94,6 +94,7 @@ function axisPoints(n: Item): Point[] {
 export function controlPoints(n: Item): Point[] {
   if (isEditablePolygon(n)) return polygonVertices(n)
   if (n.kind === 'ellipse') return axisPoints(n)
+  if (n.kind === 'arc') return n.points!
   if (
     (n.kind === 'line' || n.kind === 'arrow' || n.kind === 'pen') &&
     n.points &&
@@ -139,6 +140,46 @@ export function flipItem(n: Item, center: Point, axis: 'x' | 'y'): Item {
     flipY: !n.flipY,
   }
 }
+// Work relative to the start so the circle is stable far from the board origin.
+export function arcGeometry([start, through, end]: Point[]) {
+  const ax = through.x - start.x,
+    ay = through.y - start.y
+  const bx = end.x - start.x,
+    by = end.y - start.y
+  const cross = ax * by - ay * bx
+  const a2 = ax * ax + ay * ay,
+    b2 = bx * bx + by * by
+  // Coincident or collinear handles have no unique circle.
+  if (Math.abs(cross) <= 1e-7 * Math.max(a2, b2)) return
+  const dx = (by * a2 - ay * b2) / (2 * cross)
+  const dy = (ax * b2 - bx * a2) / (2 * cross)
+  return {
+    x: start.x + dx,
+    y: start.y + dy,
+    radius: Math.hypot(dx, dy),
+    startAngle: Math.atan2(-dy, -dx),
+    endAngle: Math.atan2(by - dy, bx - dx),
+    counterclockwise: cross < 0,
+  }
+}
+function arcBoundsPoints(points: Point[]) {
+  const arc = arcGeometry(points)
+  if (!arc) return points
+  const { x, y, radius } = arc
+  const [start, , end] = points
+  const extrema = [
+    { x: x - radius, y },
+    { x: x + radius, y },
+    { x, y: y - radius },
+    { x, y: y + radius },
+  ]
+  // The chosen arc lies on the same side of the chord as the through point.
+  const onArc = extrema.filter((p) => {
+    const cross = (p.x - start.x) * (end.y - start.y) - (p.y - start.y) * (end.x - start.x)
+    return (cross < 0) === arc.counterclockwise
+  })
+  return points.concat(onArc)
+}
 // Keep the path fixed in world space while moving its local origin to the new center.
 export function centerPath(n: Item) {
   const points = n.vertices ?? n.points!
@@ -146,7 +187,7 @@ export function centerPath(n: Item) {
     right = -Infinity,
     top = Infinity,
     bottom = -Infinity
-  for (const p of points) {
+  for (const p of n.kind === 'arc' ? arcBoundsPoints(points) : points) {
     left = Math.min(left, p.x)
     right = Math.max(right, p.x)
     top = Math.min(top, p.y)
@@ -182,7 +223,7 @@ export function moveControlPoint(n: Item, index: number, start: Point, end: Poin
   }
   const polygon = isEditablePolygon(n)
   const points = polygon ? polygonVertices(n).slice() : n.points!.slice()
-  const target = polygon || index === 0 ? index : points.length - 1
+  const target = polygon || n.kind === 'arc' || index === 0 ? index : points.length - 1
   const point = points[target]
   points[target] = { x: point.x + dx, y: point.y + dy }
   if (polygon) next.vertices = points
@@ -278,6 +319,8 @@ function validItem(n: unknown): n is Item {
     case 'text':
     case 'note':
       return n.text !== undefined
+    case 'arc':
+      return Array.isArray(n.points) && n.points.length === 3
     case 'pen':
     case 'line':
     case 'arrow':

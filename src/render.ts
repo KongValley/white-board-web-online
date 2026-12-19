@@ -3,6 +3,7 @@ import {
   bounds,
   itemBox,
   selectionBox,
+  arcGeometry,
   local,
   controlPoints,
   isEditablePolygon,
@@ -123,6 +124,15 @@ function shape(n: Item) {
     const pts = n.points
     const end = pts[pts.length - 1]
     path.moveTo(pts[0].x, pts[0].y)
+    if (n.kind === 'arc') {
+      const arc = arcGeometry(pts)
+      if (arc) path.arc(arc.x, arc.y, arc.radius, arc.startAngle, arc.endAngle, arc.counterclockwise)
+      else {
+        path.lineTo(pts[1].x, pts[1].y)
+        path.lineTo(end.x, end.y)
+      }
+      return path
+    }
     if (pts.length === 1) path.lineTo(end.x + 0.01, end.y)
     for (let i = 1; i < pts.length - 1; i++) {
       const a = pts[i],

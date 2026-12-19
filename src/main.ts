@@ -58,6 +58,7 @@ import {
   BoxSelect,
   Check,
   Slash,
+  Spline,
 } from 'lucide'
 import { drawMark, drawSticker, dimensions, type Sticker } from './art'
 import {
@@ -546,12 +547,13 @@ function help() {
     [
       'V  选择　 H  抓手　 P  画笔　 E  橡皮擦',
       'R  矩形　 O  椭圆　 A  箭头　 L  直线',
-      'T  文字　 N  便签　 Delete  删除',
+      'C  弧线　 T  文字　 N  便签　 Delete  删除',
       '',
       '按住空格拖动画布，滚轮或双指缩放。',
       '从空白处拖动框选，按住 Shift 点选可增减选项。拖动外框四角可等比缩放。',
       '拖动选框上方的圆形箭头可自由旋转，按住 Shift 可吸附到 15° 的倍数。选中后可在工具栏水平或垂直翻转。',
       '拖动蓝色圆点可调整矩形、三角形和菱形的顶点，改变椭圆的宽高，或移动直线、箭头和画笔笔迹的端点。',
+      '画弧线时拖出起点和终点，再拖动弧上的蓝点调整弯曲方向和弧度。三个点都可单独移动。',
       '方向键微移，按住 Shift 每次移动 10 像素。',
       '双击编辑文字和便签，Enter 完成，Shift + Enter 换行。可直接粘贴文字或图片。',
       '',
@@ -767,6 +769,7 @@ const shapes: [Shape, string, IconNode][] = [
   ['triangle', '三角形', Triangle],
   ['diamond', '菱形', Diamond],
   ['line', '直线  L', Slash],
+  ['arc', '弧线  C', Spline],
 ]
 function shapeMenu() {
   for (const [shape, name, node] of shapes) entry(name, node, () => use(shape), shape === mode)
@@ -1147,6 +1150,7 @@ canvas.onpointerdown = (e) => {
     erase(q)
   } else {
     const n = item(mode, q, 0, 0, color, size)
+    if (mode === 'arc') n.points = [origin, origin, origin]
     if (['pen', 'arrow', 'line'].includes(mode)) n.points = [origin]
     p.items.push(n)
     drag = { kind: 'draw', start: q, before, node: n }
@@ -1171,6 +1175,14 @@ function extend(n: Item, start: Point, q: Point, lock: boolean) {
     const length = Math.hypot(dx, dy)
     dx = Math.cos(angle) * length
     dy = Math.sin(angle) * length
+  }
+  if (n.kind === 'arc') {
+    // Bow out by a quarter of the chord length, perpendicular to the drag.
+    n.x = start.x
+    n.y = start.y
+    n.points = [origin, { x: dx / 2 + dy / 4, y: dy / 2 - dx / 4 }, { x: dx, y: dy }]
+    centerPath(n)
+    return
   }
   n.x = start.x + dx / 2
   n.y = start.y + dy / 2
@@ -1285,6 +1297,7 @@ const keys: Record<string, Mode> = {
   r: 'rect',
   o: 'ellipse',
   a: 'arrow',
+  c: 'arc',
   l: 'line',
   n: 'note',
   t: 'text',
