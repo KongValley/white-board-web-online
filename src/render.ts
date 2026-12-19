@@ -1,5 +1,17 @@
 import { drawSticker, labels, lettering } from './art'
-import { bounds, local, type Page, type Board, type Point, type Item } from './model'
+import {
+  bounds,
+  itemBox,
+  selectionBox,
+  local,
+  controlPoints,
+  isEditablePolygon,
+  polygonVertices,
+  type Page,
+  type Board,
+  type Point,
+  type Item,
+} from './model'
 
 type Pen = CanvasRenderingContext2D
 const images = new WeakMap<Item, HTMLImageElement>()
@@ -128,18 +140,12 @@ function shape(n: Item) {
         path.lineTo(end.x - length * Math.cos(angle), end.y - length * Math.sin(angle))
       }
     }
-  } else if (n.kind === 'rect') path.roundRect(-x, -y, n.w, n.h, 3)
+  } else if (n.kind === 'rect' && !n.vertices) path.roundRect(-x, -y, n.w, n.h, 3)
   else if (n.kind === 'ellipse') path.ellipse(0, 0, x, y, 0, 0, 2 * Math.PI)
-  else {
-    path.moveTo(0, -y)
-    if (n.kind === 'diamond') {
-      path.lineTo(x, 0)
-      path.lineTo(0, y)
-      path.lineTo(-x, 0)
-    } else {
-      path.lineTo(x, y)
-      path.lineTo(-x, y)
-    }
+  else if (isEditablePolygon(n)) {
+    const pts = polygonVertices(n)
+    path.moveTo(pts[0].x, pts[0].y)
+    for (let i = 1; i < pts.length; i++) path.lineTo(pts[i].x, pts[i].y)
     path.closePath()
   }
   return path
@@ -149,7 +155,9 @@ export function hit(c: Pen, page: Page, p: Point, erase = false) {
     const n = page.items[i],
       q = local(p, n)
     const pad = (erase ? 9 : 5) / page.zoom / n.scale + n.size / 2
-    if (Math.abs(q.x) > n.w / 2 + pad || Math.abs(q.y) > n.h / 2 + pad) continue
+    // The arrowhead extends beyond the bounding box of the shaft.
+    const margin = n.kind === 'arrow' ? pad + n.size * 3 + 10 : pad
+    if (Math.abs(q.x) > n.w / 2 + margin || Math.abs(q.y) > n.h / 2 + margin) continue
     if (['note', 'image', 'sticker', 'text'].includes(n.kind)) return n
     c.save()
     c.resetTransform()
@@ -162,11 +170,14 @@ export function hit(c: Pen, page: Page, p: Point, erase = false) {
     if (inside) return n
   }
 }
-export function paint(c: Pen, n: Item, refresh: () => void) {
-  c.save()
+function applyTransform(c: Pen, n: Item) {
   c.translate(n.x, n.y)
   c.rotate(n.angle)
-  c.scale(n.scale, n.scale)
+  c.scale(n.scale * (n.flipX ? -1 : 1), n.scale * (n.flipY ? -1 : 1))
+}
+export function paint(c: Pen, n: Item, refresh: () => void) {
+  c.save()
+  applyTransform(c, n)
   c.lineJoin = c.lineCap = 'round'
   c.fillStyle = c.strokeStyle = n.color
   c.lineWidth = n.size
@@ -202,27 +213,116 @@ export function paint(c: Pen, n: Item, refresh: () => void) {
   }
   c.restore()
 }
-export function frame(n: Item, zoom: number) {
-  return { x: n.w / 2 + 7 / n.scale / zoom, y: n.h / 2 + 7 / n.scale / zoom }
+export function frame(n: Item, zoom: number, group = false) {
+  const nearCorner = n.kind === 'rect' || n.kind === 'triangle' || (n.points && n.points.length > 1)
+  const pad = (!group && nearCorner ? 14 : 7) / n.scale / zoom
+  return { x: n.w / 2 + pad, y: n.h / 2 + pad }
 }
-export function selection(c: Pen, n: Item, zoom: number) {
+const rotationGap = 32
+export function rotationHandle(n: Item, zoom: number, group = false): Point {
+  const distance = frame(n, zoom, group).y * n.scale + rotationGap / zoom
+  return {
+    x: n.x + Math.sin(n.angle) * distance,
+    y: n.y - Math.cos(n.angle) * distance,
+  }
+}
+function drawRotationHandle(c: Pen, n: Item, zoom: number, group: boolean) {
+  const point = rotationHandle(n, zoom, group)
   c.save()
-  c.translate(n.x, n.y)
-  c.rotate(n.angle)
-  c.scale(n.scale, n.scale)
-  const { x, y } = frame(n, zoom)
+  c.translate(point.x, point.y)
+  c.scale(1 / zoom, 1 / zoom)
+  c.lineCap = c.lineJoin = 'round'
   c.strokeStyle = '#3968ff'
+  c.lineWidth = 1.5
+  c.beginPath()
+  c.moveTo(0, 0)
+  c.lineTo(-Math.sin(n.angle) * rotationGap, Math.cos(n.angle) * rotationGap)
+  c.stroke()
+  c.beginPath()
+  c.arc(0, 0, 11, 0, Math.PI * 2)
   c.fillStyle = 'white'
-  c.lineWidth = 1.6 / n.scale / zoom
-  c.strokeRect(-x, -y, x * 2, y * 2)
-  for (const a of [-x, x])
-    for (const b of [-y, y]) {
-      c.beginPath()
-      c.arc(a, b, 4.5 / zoom / n.scale, 0, Math.PI * 2)
-      c.fill()
-      c.stroke()
-    }
+  c.fill()
+  c.stroke()
+  c.beginPath()
+  c.arc(0, 0, 5, Math.PI / 6, Math.PI * 1.9)
+  c.moveTo(1, -1.5)
+  c.lineTo(5, -1.5)
+  c.lineTo(5, -5.5)
+  c.stroke()
   c.restore()
+}
+function selection(c: Pen, n: Item, zoom: number, handles = true, group = false) {
+  c.save()
+  applyTransform(c, n)
+  const { x, y } = frame(n, zoom, group)
+  const unit = 1 / n.scale / zoom
+  const controls = handles && !group ? controlPoints(n) : []
+  c.strokeStyle = controls.length ? '#85a9ff' : handles ? '#3968ff' : '#3968ff99'
+  c.fillStyle = 'white'
+  c.lineWidth = (controls.length ? 1.4 : handles ? 1.6 : 1) * unit
+  if (controls.length) c.setLineDash([5 * unit, 4 * unit])
+  c.strokeRect(-x, -y, x * 2, y * 2)
+  if (handles) {
+    if (controls.length) {
+      c.setLineDash([])
+      c.strokeStyle = '#3968ff'
+      c.lineWidth = 1.5 * unit
+      for (const a of [-x, x])
+        for (const b of [-y, y]) c.strokeRect(a - 4 * unit, b - 4 * unit, 8 * unit, 8 * unit)
+      c.fillStyle = '#3968ff'
+      c.strokeStyle = '#ffffff'
+      c.lineWidth = 1.5 * unit
+      for (const p of controls) {
+        c.beginPath()
+        c.arc(p.x, p.y, 6 * unit, 0, Math.PI * 2)
+        c.fill()
+        c.stroke()
+      }
+    } else {
+      for (const a of [-x, x])
+        for (const b of [-y, y]) {
+          c.beginPath()
+          c.arc(a, b, 4.5 * unit, 0, Math.PI * 2)
+          c.fill()
+          c.stroke()
+        }
+    }
+  }
+  c.restore()
+  if (handles) drawRotationHandle(c, n, zoom, group)
+}
+export function drawSelection(c: Pen, nodes: Item[], zoom: number, box = selectionBox(nodes)) {
+  if (!box) return
+  if (nodes.length > 1) {
+    for (const n of nodes) selection(c, n, zoom, false)
+  }
+  selection(c, box, zoom, true, nodes.length > 1)
+}
+export function drawMarquee(c: Pen, start: Point, end: Point, zoom: number) {
+  const x = Math.min(start.x, end.x),
+    y = Math.min(start.y, end.y),
+    w = Math.abs(end.x - start.x),
+    h = Math.abs(end.y - start.y)
+  c.save()
+  c.fillStyle = '#3968ff1c'
+  c.strokeStyle = '#3968ff'
+  c.lineWidth = 1 / zoom
+  c.fillRect(x, y, w, h)
+  c.strokeRect(x, y, w, h)
+  c.restore()
+}
+export function inMarquee(n: Item, start: Point, end: Point): boolean {
+  const box = itemBox(n),
+    left = Math.min(start.x, end.x),
+    right = Math.max(start.x, end.x),
+    top = Math.min(start.y, end.y),
+    bottom = Math.max(start.y, end.y)
+  return (
+    box.x - box.w / 2 >= left &&
+    box.x + box.w / 2 <= right &&
+    box.y - box.h / 2 >= top &&
+    box.y + box.h / 2 <= bottom
+  )
 }
 export function background(c: Pen, page: Page, style: Board['background'], w: number, h: number) {
   c.fillStyle = '#fcfcfd'
